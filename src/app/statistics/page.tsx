@@ -5,6 +5,30 @@ import { WEATHER_OPTIONS, WEATHER_MAP, type Weather } from "@/lib/constants";
 import { toMonthStr } from "@/lib/date";
 import type { MoodRecord } from "@/lib/types";
 
+// 받침 유무에 따라 "이"/"가"를 고른다.
+function withGa(word: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  const hasFinal = code >= 0 && code % 28 !== 0;
+  return `${word}${hasFinal ? "이" : "가"}`;
+}
+
+// 한 달 기록에서 가장 길게 이어진 연속 기록 일수
+function longestStreak(dates: string[]): number {
+  const days = [...new Set(dates)]
+    .sort()
+    .map((d) => {
+      const [y, m, day] = d.split("-").map(Number);
+      return Date.UTC(y, m - 1, day) / 86_400_000;
+    });
+  let best = 0;
+  let run = 0;
+  days.forEach((d, i) => {
+    run = i > 0 && d - days[i - 1] === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+  });
+  return best;
+}
+
 export default function StatisticsPage() {
   const [cursor, setCursor] = useState(() => new Date());
   const [records, setRecords] = useState<MoodRecord[]>([]);
@@ -57,6 +81,7 @@ export default function StatisticsPage() {
 
     return {
       totalDays: records.length,
+      longestStreak: longestStreak(records.map((r) => r.date)),
       weatherCounts,
       topWeather: topEntry?.[0] ?? null,
       averageMoodScore: records.length ? scoreSum / records.length : 0,
@@ -96,6 +121,27 @@ export default function StatisticsPage() {
         <p className="text-slate-400">이 달에는 기록이 없어요.</p>
       ) : (
         <>
+          {stats.topWeather && (
+            <div className="rounded-2xl border border-white/70 bg-white/80 backdrop-blur-sm p-4 text-center">
+              <p className="text-sm leading-relaxed text-slate-700">
+                {month + 1}월에는{" "}
+                <strong>
+                  {WEATHER_MAP[stats.topWeather].emoji}{" "}
+                  {withGa(WEATHER_MAP[stats.topWeather].label)}
+                </strong>{" "}
+                가장 많았고, 평균 기분은{" "}
+                <strong>{stats.averageMoodScore.toFixed(1)}점</strong>이에요.
+                {stats.longestStreak >= 2 && (
+                  <>
+                    {" "}
+                    최장 <strong>{stats.longestStreak}일 연속</strong>으로
+                    기록했어요!
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl border border-white/70 bg-white/80 backdrop-blur-sm p-4">
               <p className="text-xs text-slate-400">총 기록 일수</p>

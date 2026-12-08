@@ -67,6 +67,18 @@ export default function HomePage() {
   const cells = useMemo(() => buildCalendarGrid(year, month), [year, month]);
   const todayRecord = recordsByDate.get(today);
 
+  // 오늘 기록한 마음날씨에 맞춰 하늘 배경을 바꾼다. (지난 달을 보는 동안에는 그대로 둔다)
+  const todayWeather = todayRecord?.weather ?? "";
+  useEffect(() => {
+    if (!isCurrentMonth || loading) return;
+    document.documentElement.dataset.sky = todayWeather;
+  }, [todayWeather, isCurrentMonth, loading]);
+  useEffect(() => {
+    return () => {
+      delete document.documentElement.dataset.sky;
+    };
+  }, []);
+
   function handleSaved(saved: MoodRecord) {
     setRecords((prev) => {
       const without = prev.filter((r) => r.id !== saved.id && r.date !== saved.date);
@@ -86,7 +98,7 @@ export default function HomePage() {
         <h1 className="text-2xl font-semibold">
           오늘 당신의 마음 날씨는 어떤가요?
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-700">
           {todayRecord
             ? `오늘은 ${WEATHER_MAP[todayRecord.weather].emoji} ${WEATHER_MAP[todayRecord.weather].label}으로 기록했어요. 날짜를 눌러 다른 날도 남겨보세요.`
             : "날짜를 눌러 그날의 마음날씨를 기록해보세요."}
