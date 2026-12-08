@@ -25,7 +25,7 @@ export function MoodScoreSelector({ value, onChange }: MoodScoreSelectorProps) {
           </button>
         ))}
       </div>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm opacity-80">
         {value ? MOOD_SCORE_LABELS[value] : "오늘의 기분을 선택해주세요"}
       </p>
     </div>

@@ -44,6 +44,9 @@ export function MoodModal({
   }, [onClose]);
 
   const theme = weather ? WEATHER_MAP[weather].theme : DEFAULT_THEME;
+  // 배경이 어두운 테마(폭풍)에서는 글씨를 흰색으로, 보조 글씨도 더 진하게 보여 준다.
+  const dark = !!theme.dark;
+  const muted = dark ? "opacity-90" : "opacity-70";
 
   async function handleSave() {
     if (!weather || !moodScore) {
@@ -122,12 +125,14 @@ export function MoodModal({
       onClick={onClose}
     >
       <div
-        className={`max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-gradient-to-b p-6 shadow-xl sm:rounded-3xl ${theme.gradient} ${theme.text}`}
+        className={`max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-gradient-to-b p-6 shadow-xl sm:rounded-3xl ${theme.gradient} ${theme.text} ${
+          dark ? "ring-1 ring-white/20" : ""
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm opacity-70">{formatDisplayDate(date)}</p>
+            <p className={`text-sm ${muted}`}>{formatDisplayDate(date)}</p>
             <h2 className="mt-1 text-xl font-semibold">
               {record
                 ? "이 날의 마음날씨"
@@ -138,7 +143,9 @@ export function MoodModal({
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="rounded-full px-2 py-1 text-xl leading-none opacity-60 hover:bg-black/5 hover:opacity-100"
+            className={`rounded-full px-2 py-1 text-xl leading-none hover:opacity-100 ${
+              dark ? "opacity-90 hover:bg-white/10" : "opacity-60 hover:bg-black/5"
+            }`}
           >
             ✕
           </button>
@@ -148,12 +155,12 @@ export function MoodModal({
           <WeatherPicker value={weather} onChange={setWeather} />
 
           <div>
-            <h3 className="mb-2 text-sm font-medium opacity-70">기분</h3>
+            <h3 className={`mb-2 text-sm font-medium ${muted}`}>기분</h3>
             <MoodScoreSelector value={moodScore} onChange={setMoodScore} />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium opacity-70">
+            <label className={`mb-2 block text-sm font-medium ${muted}`}>
               한 줄 메모
             </label>
             <textarea
@@ -166,7 +173,11 @@ export function MoodModal({
             />
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && (
+            <p className={`text-sm ${dark ? "text-red-200" : "text-red-600"}`}>
+              {error}
+            </p>
+          )}
 
           <div className="flex items-center justify-between gap-3">
             {record ? (
@@ -174,7 +185,11 @@ export function MoodModal({
                 type="button"
                 onClick={handleDelete}
                 disabled={busy}
-                className="rounded-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                className={`rounded-full px-4 py-2 text-sm disabled:opacity-50 ${
+                  dark
+                    ? "text-red-200 hover:bg-white/10"
+                    : "text-red-600 hover:bg-red-50"
+                }`}
               >
                 삭제
               </button>
@@ -186,7 +201,9 @@ export function MoodModal({
                 type="button"
                 onClick={onClose}
                 disabled={busy}
-                className="rounded-full px-4 py-2 text-sm opacity-70 hover:bg-black/5 disabled:opacity-40"
+                className={`rounded-full px-4 py-2 text-sm disabled:opacity-40 ${muted} ${
+                  dark ? "hover:bg-white/10" : "hover:bg-black/5"
+                }`}
               >
                 취소
               </button>
@@ -194,7 +211,9 @@ export function MoodModal({
                 type="button"
                 onClick={handleSave}
                 disabled={busy}
-                className="rounded-full bg-slate-900 px-6 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className={`rounded-full px-6 py-2 text-sm font-medium disabled:opacity-50 ${
+                  dark ? "bg-white text-slate-900" : "bg-slate-900 text-white"
+                }`}
               >
                 {busy ? "저장 중..." : record ? "수정하기" : "기록하기"}
               </button>

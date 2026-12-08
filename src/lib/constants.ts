@@ -14,6 +14,8 @@ export interface WeatherOption {
   theme: {
     gradient: string;
     text: string;
+    /** 배경이 어두운 테마 (글씨·버튼을 밝게 바꾼다) */
+    dark?: boolean;
   };
 }
 
@@ -61,6 +63,7 @@ export const WEATHER_OPTIONS: WeatherOption[] = [
     theme: {
       gradient: "from-slate-700 via-slate-600 to-slate-500",
       text: "text-white",
+      dark: true,
     },
   },
   {
@@ -90,7 +93,7 @@ export const MOOD_SCORE_LABELS: Record<number, string> = {
   5: "매우 좋음",
 };
 
-export const DEFAULT_THEME = {
+export const DEFAULT_THEME: WeatherOption["theme"] = {
   gradient: "from-slate-100 via-white to-slate-50",
   text: "text-slate-800",
 };

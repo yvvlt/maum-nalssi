@@ -21,14 +21,14 @@ export function WeatherPicker({ value, onChange }: WeatherPickerProps) {
               aria-pressed={selected}
               className={`flex flex-col items-center gap-1 rounded-2xl border p-3 transition-all ${
                 selected
-                  ? "border-slate-900 bg-slate-900/5 scale-105 shadow-sm"
-                  : "border-slate-200 hover:border-slate-300"
+                  ? "border-current bg-current/10 scale-105 shadow-sm"
+                  : "border-current/20 hover:border-current/40"
               }`}
             >
               <span className="text-2xl" aria-hidden>
                 {option.emoji}
               </span>
-              <span className="text-xs text-slate-600">{option.label}</span>
+              <span className="text-xs opacity-80">{option.label}</span>
             </button>
           );
         })}
