@@ -9,8 +9,11 @@ export default function StatisticsPage() {
   const [cursor, setCursor] = useState(() => new Date());
   const [records, setRecords] = useState<MoodRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const monthStr = toMonthStr(cursor);
+  const todayMonth = toMonthStr(new Date());
+  const isLastMonth = monthStr >= todayMonth; // 홈 캘린더와 같은 조건
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
 
@@ -18,10 +21,14 @@ export default function StatisticsPage() {
     let cancelled = false;
     async function load() {
       setLoading(true);
+      setLoadError(null);
       try {
         const res = await fetch(`/api/moods?month=${monthStr}`);
         const json = await res.json();
+        if (!res.ok) throw new Error(json.error ?? "불러오기 실패");
         if (!cancelled) setRecords(json.data ?? []);
+      } catch {
+        if (!cancelled) setLoadError("기록을 불러오지 못했습니다.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -74,7 +81,8 @@ export default function StatisticsPage() {
         <button
           type="button"
           onClick={() => setCursor(new Date(year, month + 1, 1))}
-          className="rounded-full px-3 py-1 text-slate-500 hover:bg-slate-100"
+          disabled={isLastMonth}
+          className="rounded-full px-3 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
         >
           다음 달 →
         </button>
@@ -82,6 +90,8 @@ export default function StatisticsPage() {
 
       {loading ? (
         <p className="text-slate-400">불러오는 중...</p>
+      ) : loadError ? (
+        <p className="text-red-600">{loadError}</p>
       ) : stats.totalDays === 0 ? (
         <p className="text-slate-400">이 달에는 기록이 없어요.</p>
       ) : (

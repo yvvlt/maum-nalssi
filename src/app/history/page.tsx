@@ -4,7 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { MoodCard } from "@/components/MoodCard";
 import { WeatherPicker } from "@/components/WeatherPicker";
 import { MoodScoreSelector } from "@/components/MoodScoreSelector";
-import { WEATHER_OPTIONS, type Weather } from "@/lib/constants";
+import {
+  MAX_MEMO_LENGTH,
+  WEATHER_OPTIONS,
+  type Weather,
+} from "@/lib/constants";
 import type { MoodRecord } from "@/lib/types";
 
 export default function HistoryPage() {
@@ -14,15 +18,22 @@ export default function HistoryPage() {
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<MoodRecord | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams();
       if (weatherFilter !== "all") params.set("weather", weatherFilter);
       const res = await fetch(`/api/moods?${params.toString()}`);
       const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "불러오기 실패");
       setRecords(json.data ?? []);
+    } catch {
+      setLoadError("기록을 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
@@ -44,13 +55,27 @@ export default function HistoryPage() {
   async function handleDelete(record: MoodRecord) {
     const confirmed = window.confirm("이 기록을 삭제하시겠습니까?");
     if (!confirmed) return;
-    await fetch(`/api/moods/${record.id}`, { method: "DELETE" });
-    setRecords((prev) => prev.filter((r) => r.id !== record.id));
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/moods/${record.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("삭제 중 오류가 발생했습니다.");
+      setRecords((prev) => prev.filter((r) => r.id !== record.id));
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "삭제 중 오류가 발생했습니다."
+      );
+    }
+  }
+
+  function openEdit(record: MoodRecord) {
+    setEditError(null);
+    setEditing(record);
   }
 
   async function handleSaveEdit() {
     if (!editing) return;
     setSavingEdit(true);
+    setEditError(null);
     try {
       const res = await fetch(`/api/moods/${editing.id}`, {
         method: "PUT",
@@ -62,10 +87,17 @@ export default function HistoryPage() {
         }),
       });
       const json = await res.json();
+      if (!res.ok) {
+        // 실패하면 수정 창을 그대로 두고 오류 문구만 보여 준다.
+        setEditError(json.error ?? "저장 중 오류가 발생했습니다.");
+        return;
+      }
       setRecords((prev) =>
         prev.map((r) => (r.id === editing.id ? json.data : r))
       );
       setEditing(null);
+    } catch {
+      setEditError("저장 중 오류가 발생했습니다.");
     } finally {
       setSavingEdit(false);
     }
@@ -112,8 +144,14 @@ export default function HistoryPage() {
         </div>
       </div>
 
+      {actionError && (
+        <p className="text-center text-sm text-red-600">{actionError}</p>
+      )}
+
       {loading ? (
         <p className="text-slate-400">불러오는 중...</p>
+      ) : loadError ? (
+        <p className="text-red-600">{loadError}</p>
       ) : filtered.length === 0 ? (
         <p className="text-slate-400">기록이 없어요.</p>
       ) : (
@@ -122,7 +160,7 @@ export default function HistoryPage() {
             <MoodCard
               key={record.id}
               record={record}
-              onEdit={setEditing}
+              onEdit={openEdit}
               onDelete={handleDelete}
             />
           ))}
@@ -153,9 +191,10 @@ export default function HistoryPage() {
                 )
               }
               rows={3}
-              maxLength={200}
+              maxLength={MAX_MEMO_LENGTH}
               className="w-full resize-none rounded-xl border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10"
             />
+            {editError && <p className="text-sm text-red-600">{editError}</p>}
             <div className="flex justify-end gap-2">
               <button
                 type="button"

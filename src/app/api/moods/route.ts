@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { MAX_MEMO_LENGTH } from "@/lib/constants";
+import { firstDayOfNextMonth, todayInSeoul } from "@/lib/date";
 import type { MoodRecordInput } from "@/lib/types";
 
 // GET /api/moods?month=YYYY-MM&weather=sunny
@@ -22,9 +24,7 @@ export async function GET(request: NextRequest) {
 
     if (month) {
       const start = `${month}-01`;
-      const [year, m] = month.split("-").map(Number);
-      const endDate = new Date(year, m, 1); // 다음 달 1일
-      const end = endDate.toISOString().slice(0, 10);
+      const end = firstDayOfNextMonth(month); // 다음 달 1일 (시간대 영향 없음)
       query = query.gte("date", start).lt("date", end);
     }
 
@@ -60,13 +60,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 미래 날짜는 기록할 수 없다. (서버는 UTC 기준이라 한국 시간 대비 하루 여유를 둔다)
-    const latestAllowed = new Date(Date.now() + 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
-    if (body.date > latestAllowed) {
+    // 미래 날짜는 기록할 수 없다. (한국 시간 기준 오늘까지만 허용)
+    if (body.date > todayInSeoul()) {
       return NextResponse.json(
         { error: "미래 날짜에는 기록할 수 없습니다." },
+        { status: 400 }
+      );
+    }
+
+    if (typeof body.memo === "string" && body.memo.length > MAX_MEMO_LENGTH) {
+      return NextResponse.json(
+        { error: `메모는 ${MAX_MEMO_LENGTH}자 이하로 입력해주세요.` },
         { status: 400 }
       );
     }

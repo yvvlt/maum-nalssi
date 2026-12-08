@@ -94,3 +94,6 @@ export const DEFAULT_THEME = {
   gradient: "from-slate-100 via-white to-slate-50",
   text: "text-slate-800",
 };
+
+// 한 줄 메모 최대 글자 수 (화면 입력창과 서버 검사에서 함께 사용)
+export const MAX_MEMO_LENGTH = 200;

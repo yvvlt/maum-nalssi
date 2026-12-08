@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { MAX_MEMO_LENGTH } from "@/lib/constants";
 import type { MoodRecordInput } from "@/lib/types";
 
 interface RouteContext {
@@ -29,6 +30,13 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   const supabase = createSupabaseServerClient();
   const body: Partial<MoodRecordInput> = await request.json();
+
+  if (typeof body.memo === "string" && body.memo.length > MAX_MEMO_LENGTH) {
+    return NextResponse.json(
+      { error: `메모는 ${MAX_MEMO_LENGTH}자 이하로 입력해주세요.` },
+      { status: 400 }
+    );
+  }
 
   const { data, error } = await supabase
     .from("mood_records")
